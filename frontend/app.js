@@ -372,6 +372,8 @@ async function selectStation(id) {
   writeHash();
   const d = await fetchJson(`/api/station/${id}`);
   const p = d.predictive, fc = p.forecast;
+  const reporting = d.descriptive.reporting;
+  const reported = d.history.findLast((reading) => reading.level != null)?.ts;
   const st = state.stations.find((x) => x.id === id);
 
   $('#detail').hidden = false;
@@ -405,6 +407,13 @@ async function selectStation(id) {
     ${componentBars(d.diagnostic)}
 
     <h4>Forecast — next ${fc.horizon_hours.length} h</h4>
+    <p class="freshness ${reporting?.state === 'current' ? 'current' : 'stale'}">
+      <b>Last gauge reading:</b> ${esc(reported || 'Unavailable')}
+      · <b>${esc(reporting?.state || 'Status unavailable')}</b>
+      ${reporting?.hours >= 0 && reporting.hours != null ? `(${reporting.hours} h ago)` : ''}
+    </p>
+    <p class="muted small">The shaded range is the model’s 80% interval.
+      The six-hour danger estimate has not been calibrated against observed crossings.</p>
     ${sparkline(d.history, fc, d.danger_level, d.warning_level)}
     ${sparkKey(d.danger_level != null, d.warning_level != null)}
     ${(() => {
