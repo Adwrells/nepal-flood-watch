@@ -118,7 +118,7 @@ itself inside it, so nothing beyond the standard library is needed to start.
 python launch.py
 ```
 
-The console comes up at **http://127.0.0.1:8000**. The first cycle runs
+The console defaults to **http://127.0.0.1:8000**. If that port is busy, open the URL printed in the terminal. The first cycle runs
 immediately, so the map is populated within about thirty seconds.
 
 One command does everything: creates the virtual environment, installs
