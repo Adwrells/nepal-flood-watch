@@ -54,6 +54,7 @@
       <small class="status-line">
         <span class="live-dot" id="live-dot" data-state="offline" aria-hidden="true"></span>
         <span id="updated">connecting…</span>
+        <span id="summary-status" role="status" hidden></span>
       </small>
     </div>
   </div>
@@ -104,6 +105,9 @@
       <label><input type="checkbox" data-layer="fires" checked> Active fires</label>
       <label><input type="checkbox" data-layer="facilities" checked> Health facilities</label>
       <label><input type="checkbox" data-layer="glof"> Glacial lake watch</label>
+      <small id="stations-status" role="status" hidden></small>
+      <small id="hazards-status" role="status" hidden></small>
+      <small id="events-status" role="status" hidden></small>
     </fieldset>
 
     <aside class="detail" id="detail" hidden aria-label="Station detail"></aside>
@@ -123,8 +127,10 @@
 
     <div class="pane" id="pane-feeds" role="tabpanel" aria-labelledby="tab-feeds">
       <h2>Official incidents</h2>
+      <p class="empty" id="incidents-status" role="status" hidden></p>
       <div class="scroll" id="incidents"></div>
       <h2>Flood headlines</h2>
+      <p class="empty" id="news-status" role="status" hidden></p>
       <div class="scroll" id="news"></div>
     </div>
 

@@ -182,8 +182,15 @@ function gaugeMarker(s) {
 }
 
 function drawMap() {
-  Object.values(groups).forEach((g) => g.clearLayers());
+  drawGauges();
+  drawHazards();
+  drawEvents();
+  syncLayers();
+}
 
+function drawGauges() {
+  groups.gauges.clearLayers();
+  groups.impoundment.clearLayers();
   state.stations.forEach((s) => {
     if (s.lat == null) return;
     gaugeMarker(s).addTo(groups.gauges);
@@ -198,7 +205,11 @@ function drawMap() {
         .addTo(groups.impoundment);
     }
   });
+}
 
+function drawHazards() {
+  groups.quakes.clearLayers();
+  groups.fires.clearLayers();
   state.hazards.forEach((h) => {
     if (h.kind === 'earthquake') {
       const trigger = h.extra && h.extra.landslide_trigger;
@@ -229,7 +240,10 @@ function drawMap() {
         .addTo(groups.fires);
     }
   });
+}
 
+function drawEvents() {
+  groups.events.clearLayers();
   // Overview zoom stays a clean severity map; pins are for inspection.
   if (map.getZoom() >= EVENT_ZOOM) {
     state.events.forEach((e) => {
@@ -237,8 +251,6 @@ function drawMap() {
       eventMarker(e).addTo(groups.events);
     });
   }
-
-  syncLayers();
 }
 
 /* Rebuild only when crossing the overview/inspection threshold, not on every
@@ -248,7 +260,7 @@ map.on('zoomend', () => {
   const band = map.getZoom() >= EVENT_ZOOM ? 'detail' : 'overview';
   if (band !== lastZoomBand) {
     lastZoomBand = band;
-    drawMap();
+    drawEvents();
     updateEventHint();
   }
   if (state.layers.facilities) loadFacilities().then(drawFacilities);
@@ -345,17 +357,16 @@ function renderLegend() {
     <div><i style="background:${bandColor(b)}"></i>${b}<span>${counts[b] || 0}</span></div>`).join('');
 }
 
-async function renderFeeds() {
-  const [incidents, news] = await Promise.all([
-    fetchJson('/api/incidents?limit=40'), fetchJson('/api/news?limit=40'),
-  ]);
+function renderIncidents(incidents) {
   $('#incidents').innerHTML = incidents.length
     ? incidents.map((i) => `
       <a class="feed-item" href="${safeUrl(i.url)}" target="_blank" rel="noopener noreferrer">
         <div class="t">${esc(i.title)}</div>
         <div class="s">${esc(i.hazard)} · ${fmtDate(i.occurred_on)}</div></a>`).join('')
     : '<p class="empty">No recent incidents.</p>';
+}
 
+function renderNews(news) {
   $('#news').innerHTML = news.length
     ? news.map((n) => `
       <a class="feed-item" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">
@@ -618,29 +629,59 @@ async function fetchJson(url) {
   return r.json();
 }
 
-async function refresh() {
-  try {
-    const [stations, summary, hazards, events] = await Promise.all([
-      fetchJson('/api/stations'), fetchJson('/api/summary'),
-      fetchJson('/api/hazards?limit=800'), fetchJson('/api/events?limit=150'),
-    ]);
-    state.stations = stations;
-    state.hazards = hazards;
-    state.events = events;
-    renderKpis(summary);
-    render();
-    await renderFeeds();
-  } catch (err) {
-    $('#updated').textContent = 'backend unreachable — retrying';
-    console.error(err);
-  }
+let refreshSequence = 0;
+const latestResponses = new Map();
+
+function refresh() {
+  const sequence = ++refreshSequence;
+  const update = async (url, apply, status, failureMessage) => {
+    try {
+      const data = await fetchJson(url);
+      if (sequence < (latestResponses.get(url) ?? 0)) return;
+      latestResponses.set(url, sequence);
+      apply(data);
+      $(status).hidden = true;
+    } catch (err) {
+      if (sequence < (latestResponses.get(url) ?? 0)) return;
+      latestResponses.set(url, sequence);
+      $(status).textContent = failureMessage;
+      $(status).hidden = false;
+      console.error(err);
+    }
+  };
+
+  const stations = update('/api/stations', (data) => {
+    state.stations = data;
+    renderList();
+    renderLegend();
+    drawGauges();
+    redrawExploreOverlay();
+  }, '#stations-status', 'Gauge refresh failed.');
+  void update('/api/summary', renderKpis, '#summary-status', 'Summary refresh failed.');
+
+  void update('/api/hazards?limit=800', (data) => {
+    state.hazards = data;
+    drawHazards();
+  }, '#hazards-status', 'Hazard refresh failed.');
+  void update('/api/events?limit=150', (data) => {
+    state.events = data;
+    drawEvents();
+    redrawExploreOverlay();
+  }, '#events-status', 'Event refresh failed.');
+  void update('/api/incidents?limit=40', renderIncidents, '#incidents-status', 'Incident refresh failed.');
+  void update('/api/news?limit=40', renderNews, '#news-status', 'Headline refresh failed.');
+  return stations;
+}
+
+function redrawExploreOverlay() {
+  if (satMap && !$('#pane-explore').hidden) drawSatOverlay();
 }
 
 function render() {
   renderList();
   renderLegend();
   drawMap();
-  if (satMap && !$('#pane-explore').hidden) drawSatOverlay();
+  redrawExploreOverlay();
 }
 
 // ---------------------------------------------------------------------------
