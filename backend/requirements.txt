@@ -15,6 +15,7 @@ uvicorn[standard]==0.52.4
 
 # --- scraping ---
 httpx==0.28.1
+certifi==2026.11.20         # patched CA bundle for HTTPX (CVE-2026-144304)
 
 # --- scheduling ---
 # Runs the collection cycle in-process. One instance only; see docs/DEPLOY-AWS.md.

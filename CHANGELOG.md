@@ -8,6 +8,34 @@ this project that has turned out to be the more useful half of the record.
 
 ---
 
+## [v1.6.1] — 2026-12-08
+
+### Security
+
+Pinned `certifi` to `2026.11.20` so new installs and container builds use
+a CA bundle patched for [CVE-2026-144304](https://github.com/advisories/GHSA-6q48-6c7w-9gw2).
+The installed version, `2026.7.22`, was flagged by pip-audit. A repeat audit
+after the upgrade found no known vulnerabilities in the local Python
+environment. All 136 backend tests passed.
+
+### Security scan results
+
+| Scanner | Scope and result |
+| --- | --- |
+| pip-audit | Audited the installed Python environment. Two records referred to the same Certifi advisory. The patched environment passed the repeat audit. |
+| Gitleaks | Found no leaks in 44 commits. The working-directory scan flagged eight entries, all in installed NumPy or Playwright files under `.venv`. |
+| Semgrep | Ran 226 rules on 40 Git-tracked backend, frontend, and launcher files. Zero findings. |
+| Bandit | Scanned the Python backend and launcher. No high-severity findings. The five medium flags were reviewed as fixed SQL identifiers, bound parameters, or launcher address comparisons. |
+
+### Upgrading
+
+Update to `v1.6.1`. For an existing virtual environment, activate it,
+run `python -m pip install -r backend/requirements.txt`, and restart the app.
+For a container deployment, rebuild from the tagged source and replace the
+running container while retaining its data volume.
+
+---
+
 ## [v1.6.0] — 2026-12-08
 
 ### Added
@@ -322,6 +350,7 @@ no build step.
 
 ---
 
+[v1.6.1]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.6.1
 [v1.6.0]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.6.0
 [v1.5.1]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.5.1
 [v1.5.0]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.5.0
