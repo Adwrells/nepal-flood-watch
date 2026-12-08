@@ -30,6 +30,14 @@ BAND_FILL = {
 }
 
 
+def _append_data(ws, values):
+    ws.append(values)
+    # Source strings are display data, including text that resembles a formula.
+    for column, value in enumerate(values, start=1):
+        if isinstance(value, str):
+            ws.cell(ws.max_row, column).data_type = "s"
+
+
 def _sheet(wb, title, headers, rows, widths=None):
     ws = wb.create_sheet(title)
     ws.append(headers)
@@ -37,7 +45,7 @@ def _sheet(wb, title, headers, rows, widths=None):
         cell.fill, cell.font = HEADER_FILL, HEADER_FONT
         cell.alignment = Alignment(vertical="center")
     for r in rows:
-        ws.append(r)
+        _append_data(ws, r)
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = ws.dimensions
     for i, w in enumerate(widths or [], start=1):
@@ -82,7 +90,7 @@ def export(stations, scores, rain_by_id, incidents, news) -> None:
         cell.fill, cell.font = HEADER_FILL, HEADER_FONT
     for s in scores[:25]:
         st = by_id.get(s["station_id"], {})
-        ws.append([
+        _append_data(ws, [
             st.get("name"), st.get("district"), st.get("basin"), s["fsi"], s["band"],
             s["p_exceed_6h"], st.get("level"), st.get("danger_level"),
         ])

@@ -176,7 +176,7 @@ function gaugeMarker(s) {
     color: s.fsi >= 75 ? '#fff' : 'rgba(255,255,255,.45)',
     weight: s.fsi >= 75 ? 2.5 : 1,
   });
-  m.bindTooltip(`${s.name} — FSI ${s.fsi} ${s.band}`, { direction: 'top' });
+  m.bindTooltip(esc(`${s.name} — FSI ${s.fsi} ${s.band}`), { direction: 'top' });
   m.on('click', () => selectStation(s.id));
   return m;
 }
@@ -201,7 +201,7 @@ function drawGauges() {
       L.circleMarker([s.lat, s.lon], {
         radius: 18, color: cssVar('--severe'), weight: 2, fill: false,
         dashArray: '4 4', className: 'pulse',
-      }).bindTooltip(`Possible upstream impoundment — ${s.name}`, { direction: 'top' })
+      }).bindTooltip(esc(`Possible upstream impoundment — ${s.name}`), { direction: 'top' })
         .addTo(groups.impoundment);
     }
   });
@@ -219,7 +219,7 @@ function drawHazards() {
         color: trigger ? cssVar('--severe') : cssVar('--quake'),
         weight: trigger ? 2 : 1,
       }).bindTooltip(
-        `M${h.magnitude} · ${h.title}${trigger ? ' · landslide-capable' : ''}`,
+        esc(`M${h.magnitude} · ${h.title}${trigger ? ' · landslide-capable' : ''}`),
         { direction: 'top' }
       ).bindPopup(`
         <h3>${esc(h.title)}</h3>
@@ -232,7 +232,7 @@ function drawHazards() {
     } else if (h.kind === 'fire') {
       L.circleMarker([h.lat, h.lon], {
         radius: 4, fillColor: cssVar('--fire'), fillOpacity: 0.8, weight: 0,
-      }).bindTooltip(`${h.title} · ${h.magnitude ?? '?'} MW`, { direction: 'top' })
+      }).bindTooltip(esc(`${h.title} · ${h.magnitude ?? '?'} MW`), { direction: 'top' })
         .bindPopup(`
           <h3>${esc(h.title)}</h3>
           <dl><dt>Radiative power</dt><dd>${h.magnitude ?? '?'} MW</dd></dl>
@@ -776,7 +776,7 @@ function drawSatOverlay() {
       fillColor: color, fillOpacity: 0.9,
       color: '#fff', weight: st.fsi >= 75 ? 2 : 1,
     }).bindTooltip(
-      `${st.name} — FSI ${st.fsi} ${st.band}`, { direction: 'top' }
+      esc(`${st.name} — FSI ${st.fsi} ${st.band}`), { direction: 'top' }
     ).on('click', () => exploreAt(st)).addTo(satOverlay);
 
     if (labelled) {
@@ -798,7 +798,7 @@ function drawSatOverlay() {
       radius: 5, fillColor: cssVar(style.varName), fillOpacity: 0.75,
       color: '#fff', weight: 1, dashArray: e.approximate ? '2 2' : null,
     }).bindTooltip(
-      `${style.label}: ${e.title}${e.approximate ? ' (approximate)' : ''}`,
+      esc(`${style.label}: ${e.title}${e.approximate ? ' (approximate)' : ''}`),
       { direction: 'top' }
     ).addTo(satOverlay);
   });
