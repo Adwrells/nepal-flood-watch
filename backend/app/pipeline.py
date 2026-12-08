@@ -38,6 +38,7 @@ LAST_RUN: dict = {"started": None, "finished": None, "sources": {}, "stations": 
 # polling the database: it is the one authoritative "something changed" signal,
 # and an integer comparison is cheaper than a query.
 CYCLE_SEQ = 0
+_cycle_task: asyncio.Task | None = None
 
 # The resource register barely changes (BIPAD's own records date from 2022), so
 # it is refreshed daily. Re-pulling 16k rows every 12 minutes would be waste.
@@ -252,6 +253,14 @@ def _write_snapshot(stations, scores, hazards, quality) -> None:
 
 async def run_cycle() -> dict:
     """Scrape every source once, rescore every gauge, refresh both exports."""
+    global _cycle_task
+    if _cycle_task is None or _cycle_task.done():
+        _cycle_task = asyncio.create_task(_run_cycle())
+    # A disconnected caller must not cancel work shared with other callers.
+    return await asyncio.shield(_cycle_task)
+
+
+async def _run_cycle() -> dict:
     db.init()
     started = datetime.now().astimezone()
     LAST_RUN.update(started=started.isoformat(timespec="seconds"), finished=None, sources={})
@@ -330,7 +339,7 @@ async def run_cycle() -> dict:
     pruned = prune()
     if pruned:
         log.info("pruned expired rows: %s", pruned)
-    excel.export(stations, scores, rain_by_id, incidents, news)
+    await asyncio.to_thread(excel.export, stations, scores, rain_by_id, incidents, news)
     _write_snapshot(stations, scores, hazards, cleaned["quality"])
 
     LAST_RUN.update(

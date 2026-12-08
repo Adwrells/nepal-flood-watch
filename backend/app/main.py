@@ -70,6 +70,7 @@ app = FastAPI(title="Nepal Flood Watch", version="1.0", lifespan=lifespan)
 # ---------------------------------------------------------------------------
 def _latest_scores() -> list[dict]:
     """Newest score per station, joined to its station row, reading and rainfall."""
+    # Keep stations as the outer loop so SQLite can seek to each newest score.
     with db.conn() as c:
         rows = c.execute("""
             SELECT st.id, st.name, st.district, st.basin, st.lat, st.lon,
@@ -80,7 +81,7 @@ def _latest_scores() -> list[dict]:
                    r.level, r.ts AS reading_ts, r.steady,
                    rf.past_24h, rf.next_12h
             FROM stations st
-            JOIN scores sc ON sc.station_id = st.id
+            CROSS JOIN scores sc ON sc.station_id = st.id
                 AND sc.ts = (SELECT MAX(ts) FROM scores WHERE station_id = st.id)
             LEFT JOIN readings r ON r.station_id = st.id
                 AND r.ts = (SELECT MAX(ts) FROM readings WHERE station_id = st.id)

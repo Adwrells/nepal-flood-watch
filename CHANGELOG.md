@@ -33,12 +33,27 @@ rebuilds only the map layers affected by each response.
 response followed by HTTP 503. The previous refresh waited for events and
 skipped gauge rendering on failure.*
 
+**Workbook generation leaves the API event loop available.** The scheduled
+and manual refresh paths share an in-progress collection cycle, so
+overlapping requests reuse the same fetch, scoring, and export work.
+
+**Latest scores use indexed lookups per station.** The dashboard query
+uses the existing indexes to find each station's newest score and reading,
+avoiding a scan of historical scores on every request.
+
 **Explore panel and local startup.** Explore content fits above the
 disclaimer footer. When the default port is occupied, the launcher clarifies
 which URL to open.
 
 *The fixes followed an observed footer overlap and ambiguous startup output
 when port 8000 was busy.*
+
+### Security
+
+Map tooltips escape text from data sources. Spreadsheet exports preserve
+source strings as text cells, including strings that resemble formulas.
+Both issues were found during a manual review of how source data is displayed
+and exported.
 
 ### Upgrading
 
