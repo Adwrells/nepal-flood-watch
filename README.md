@@ -126,6 +126,12 @@ dependencies, picks a free port if 8000 is taken, starts the server, and opens
 your browser once it actually answers. The backend serves the frontend itself,
 so there is no second process and no build step.
 
+The dashboard displays river gauges and summary metrics as their data arrives.
+Map hazards, events, official incidents, and headlines refresh independently.
+If a section reports a refresh failure, its existing content may be from an
+earlier update. Check the last completed collection time in the header and the
+latest actual reading time in a gauge's detail panel.
+
 | Command | Does |
 |---------|------|
 | `python launch.py` | Set up, serve, and open a browser |

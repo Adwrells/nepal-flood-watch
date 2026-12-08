@@ -8,6 +8,47 @@ this project that has turned out to be the more useful half of the record.
 
 ---
 
+## [v1.6.0] — 2026-12-08
+
+### Added
+
+**Prediction verification.** The collection cycle logs forecast and
+impoundment signals and checks them against subsequent gauge readings or
+official incidents where evidence is available. The dashboard and
+`GET /api/predictions/verification` expose the verification record.
+
+**Gauge and safety context.** Station details show the time of the latest
+actual gauge reading and explain uncertainty in the forecast. The dashboard
+also includes Nepali-language safety guidance.
+
+### Fixed
+
+**Current river conditions load independently of other feeds.** Gauges,
+summary metrics, map hazards, events, incidents, and headlines update as their
+requests complete. A failed request shows a section-specific message and
+preserves any previously loaded data in that section. The dashboard also
+rebuilds only the map layers affected by each response.
+
+*Found by inspecting the refresh code and reproduced with a delayed events
+response followed by HTTP 503. The previous refresh waited for events and
+skipped gauge rendering on failure.*
+
+**Explore panel and local startup.** Explore content fits above the
+disclaimer footer. When the default port is occupied, the launcher clarifies
+which URL to open.
+
+*The fixes followed an observed footer overlap and ambiguous startup output
+when port 8000 was busy.*
+
+### Upgrading
+
+Update the checkout to `v1.6.0` and restart with `python launch.py`.
+Keep the existing data directory. On startup, the backend creates the
+prediction verification table in the existing SQLite database if needed.
+Verification history accumulates as new collection cycles run.
+
+---
+
 ## [v1.5.1] — 2026-09-02
 
 ### Fixed
@@ -266,6 +307,7 @@ no build step.
 
 ---
 
+[v1.6.0]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.6.0
 [v1.5.1]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.5.1
 [v1.5.0]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.5.0
 [v1.4.0]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.4.0
