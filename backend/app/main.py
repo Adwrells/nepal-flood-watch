@@ -114,7 +114,10 @@ def stations(band: str | None = None, min_fsi: float = 0.0):
     rows = [r for r in _latest_scores() if r["fsi"] >= min_fsi]
     if band:
         rows = [r for r in rows if r["band"] == band.upper()]
-    return rows
+    return [
+        {**row, "reporting": analytics.staleness(row["reading_ts"] if row["level"] is not None else None)}
+        for row in rows
+    ]
 
 
 @app.get("/api/summary")

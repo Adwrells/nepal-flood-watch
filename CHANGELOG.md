@@ -8,6 +8,27 @@ this project that has turned out to be the more useful half of the record.
 
 ---
 
+## [v1.7.0] — 2026-12-14
+
+### Added
+
+- Gauge markers and the legend distinguish recent readings from delayed or
+  unavailable readings. Only gauges with a reading less than three hours old
+  appear in the map's severity counts. The station API includes the reporting
+  state and reading age.
+- Search by station, district, or basin and filter by reading freshness.
+  The gauge list and maps use the same filters. **Zoom to results** fits the
+  matching gauges, and **Fit Nepal** clears the filters and restores the
+  national map view.
+
+### Fixed
+
+- Long station names wrap in the gauge list, and the right-panel tabs wrap
+  when space is tight. The dashboard screenshot showed horizontal scrolling
+  in both places and the active GLOF tab outside the visible viewport.
+
+---
+
 ## [v1.6.1] — 2026-12-08
 
 ### Security
@@ -350,6 +371,7 @@ no build step.
 
 ---
 
+[v1.7.0]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.7.0
 [v1.6.1]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.6.1
 [v1.6.0]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.6.0
 [v1.5.1]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.5.1

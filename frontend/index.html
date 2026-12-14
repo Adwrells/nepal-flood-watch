@@ -79,10 +79,22 @@
   <!-- Left: gauges ranked by severity -->
   <section class="panel" aria-label="Gauges by severity">
     <h2>Gauges by severity</h2>
-    <input type="search" id="filter" placeholder="Filter station, district, basin"
-           aria-label="Filter stations">
+    <form id="gauge-search" class="gauge-search" role="search" aria-label="Find river gauges">
+      <input type="search" id="filter" placeholder="Station, district, or basin"
+             aria-label="Search gauges by station, district, or basin">
+      <div class="gauge-controls">
+        <select id="freshness-filter" aria-label="Reading freshness">
+          <option value="">Any freshness</option>
+          <option value="current">Current</option>
+          <option value="delayed">Delayed</option>
+          <option value="unavailable">No reading</option>
+        </select>
+        <button type="submit">Zoom to results</button>
+        <button type="button" id="fit-nepal">Fit Nepal</button>
+      </div>
+    </form>
     <div class="scroll" id="list"></div>
-    <div class="legend" id="legend" aria-label="Severity band counts"></div>
+    <div class="legend" id="legend" aria-label="Matching gauges by severity and freshness"></div>
   </section>
 
   <!-- Centre: map + overlay controls -->

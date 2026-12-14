@@ -7,6 +7,7 @@ const BANDS = ['SEVERE', 'DANGER', 'WARNING', 'WATCH', 'NORMAL'];
 const BAND_VAR = { SEVERE: '--severe', DANGER: '--danger', WARNING: '--warning', WATCH: '--watch', NORMAL: '--normal' };
 // SSE carries live updates; this poll is only the fallback when it is blocked.
 const POLL_MS = 300_000;
+const NEPAL_BOUNDS = [[26.3, 79.9], [30.6, 88.3]];
 const NEARBY_RADIUS_KM = 30;   // ground-truth radius for the Explore panel
 /* Below this zoom the map is a national severity overview and shows gauges
    only. Event pins would otherwise bury 309 gauge markers under 150 pins at
@@ -23,6 +24,7 @@ const state = {
   events: [],
   selected: null,
   filter: '',
+  freshness: '',
   layers: { gauges: true, impoundment: true, events: true, quakes: true,
             fires: true, facilities: true, glof: false },
   facilities: [],
@@ -167,16 +169,41 @@ function eventMarker(e) {
 
 /* Marker radius scales with severity so high-FSI gauges dominate visually even
    before colour is read. Ring width doubles as a non-colour severity cue. */
-function gaugeMarker(s) {
-  const r = 5 + (s.fsi / 100) * 9;
-  const m = L.circleMarker([s.lat, s.lon], {
-    radius: r,
+const FRESHNESS_LABELS = { current: 'Current', delayed: 'Delayed', unavailable: 'No reading' };
+
+function gaugeFreshness(station) {
+  const reporting = station.reporting?.state;
+  if (reporting === 'current') return 'current';
+  return ['late', 'stale', 'offline'].includes(reporting) ? 'delayed' : 'unavailable';
+}
+
+function gaugeLabel(station) {
+  const freshness = gaugeFreshness(station);
+  return freshness === 'current'
+    ? `${station.name} — FSI ${station.fsi} ${station.band}`
+    : `${station.name} — ${FRESHNESS_LABELS[freshness]}`;
+}
+
+function gaugeStyle(s, radius) {
+  const freshness = gaugeFreshness(s);
+  if (freshness !== 'current') {
+    return {
+      radius: 6, fill: false, color: cssVar('--muted'), weight: 2,
+      dashArray: freshness === 'unavailable' ? '2 3' : null,
+    };
+  }
+  return {
+    radius,
     fillColor: bandColor(s.band),
     fillOpacity: 0.85,
     color: s.fsi >= 75 ? '#fff' : 'rgba(255,255,255,.45)',
     weight: s.fsi >= 75 ? 2.5 : 1,
-  });
-  m.bindTooltip(esc(`${s.name} — FSI ${s.fsi} ${s.band}`), { direction: 'top' });
+  };
+}
+
+function gaugeMarker(s) {
+  const m = L.circleMarker([s.lat, s.lon], gaugeStyle(s, 5 + (s.fsi / 100) * 9));
+  m.bindTooltip(esc(gaugeLabel(s)), { direction: 'top' });
   m.on('click', () => selectStation(s.id));
   return m;
 }
@@ -191,8 +218,8 @@ function drawMap() {
 function drawGauges() {
   groups.gauges.clearLayers();
   groups.impoundment.clearLayers();
-  state.stations.forEach((s) => {
-    if (s.lat == null) return;
+  visibleStations().forEach((s) => {
+    if (s.lat == null || s.lon == null) return;
     gaugeMarker(s).addTo(groups.gauges);
 
     // Impoundment gets a pulsing outer ring: the gauge itself looks calm, so
@@ -301,30 +328,39 @@ function syncLayers() {
 // Panels
 // ---------------------------------------------------------------------------
 function visibleStations() {
-  const q = state.filter.toLowerCase();
-  return state.stations.filter((s) =>
-    !q || `${s.name} ${s.district} ${s.basin}`.toLowerCase().includes(q));
+  const terms = state.filter.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return state.stations.filter((s) => {
+    const label = [s.name, s.district, s.basin].join(' ').toLowerCase();
+    return terms.every((term) => label.includes(term))
+      && (!state.freshness || gaugeFreshness(s) === state.freshness);
+  });
 }
 
 function renderList() {
   const rows = visibleStations();
   $('#list').innerHTML = rows.length
-    ? rows.map((s) => `
+    ? rows.map((s) => {
+      const freshness = gaugeFreshness(s);
+      const current = freshness === 'current';
+      const color = current ? bandColor(s.band) : cssVar('--muted');
+      return `
       <button class="row" data-id="${s.id}" aria-current="${state.selected === s.id}"
-              style="border-left-color:${bandColor(s.band)}">
-        <span class="fsi" style="color:${bandColor(s.band)}">${Math.round(s.fsi)}</span>
+              style="border-left-color:${color}">
+        <span class="fsi" style="color:${color}">${current ? Math.round(s.fsi) : '—'}</span>
         <span>
           <span class="name">${esc(s.name)}</span>
           <span class="meta">${esc(s.district || s.basin || '—')}
-            <span class="tag" style="background:${bandColor(s.band)}">${s.band}</span>
+            ${current ? `<span class="tag" style="background:${color}">${esc(s.band)}</span>`
+              : `<span class="reading-label">${FRESHNESS_LABELS[freshness]}</span>`}
             ${s.impoundment_suspected ? '<span class="tag" style="background:var(--severe)">IMPOUND</span>' : ''}
           </span>
         </span>
         <span class="p6">
-          <b>${s.p_exceed_6h != null ? Math.round(s.p_exceed_6h * 100) + '%' : '—'}</b>
-          ${s.hours_to_danger != null ? s.hours_to_danger + ' h' : '6 h risk'}
+          <b>${current && s.p_exceed_6h != null ? Math.round(s.p_exceed_6h * 100) + '%' : '—'}</b>
+          ${current && s.hours_to_danger != null ? s.hours_to_danger + ' h' : '6 h risk'}
         </span>
-      </button>`).join('')
+      </button>`;
+    }).join('')
     : '<p class="empty">No gauge matches that filter.</p>';
 
   $('#list').querySelectorAll('.row').forEach((b) =>
@@ -333,7 +369,7 @@ function renderList() {
 
 function renderKpis(sum) {
   const tiles = [
-    ['Gauges', sum.reporting + '/' + sum.total_stations, 'reporting'],
+    ['Gauges', sum.reporting + '/' + sum.total_stations, 'with readings'],
     ['At risk', sum.at_risk, 'FSI 50+'],
     ['Peak FSI', Math.round(sum.max_fsi), 'highest gauge'],
     ['Max P(6h)', Math.round((sum.highest_p6h || 0) * 100) + '%', 'danger breach'],
@@ -352,9 +388,15 @@ function renderKpis(sum) {
 
 function renderLegend() {
   const counts = {};
-  state.stations.forEach((s) => { counts[s.band] = (counts[s.band] || 0) + 1; });
+  visibleStations().forEach((s) => {
+    const freshness = gaugeFreshness(s);
+    const key = freshness === 'current' ? s.band : freshness;
+    counts[key] = (counts[key] || 0) + 1;
+  });
   $('#legend').innerHTML = BANDS.map((b) => `
-    <div><i style="background:${bandColor(b)}"></i>${b}<span>${counts[b] || 0}</span></div>`).join('');
+    <div><i style="background:${bandColor(b)}"></i>${b}<span>${counts[b] || 0}</span></div>`).join('')
+    + ['delayed', 'unavailable'].map((key) => `
+      <div><i class="legend-${key}"></i>${FRESHNESS_LABELS[key]}<span>${counts[key] || 0}</span></div>`).join('');
 }
 
 function renderIncidents(incidents) {
@@ -456,8 +498,8 @@ async function selectStation(id) {
     if (st) exploreAt(st);
   });
   const s = state.stations.find((x) => x.id === id);
-  if (s) {
-    highlightStation(s.lat, s.lon, bandColor(s.band));
+  if (s?.lat != null && s.lon != null) {
+    highlightStation(s.lat, s.lon, gaugeFreshness(s) === 'current' ? bandColor(s.band) : cssVar('--muted'));
     const zoom = Math.max(map.getZoom(), 9);
     // flyTo reads as deliberate, not jarring; reduced-motion users get an
     // instant recentre instead of the glide.
@@ -652,10 +694,7 @@ function refresh() {
 
   const stations = update('/api/stations', (data) => {
     state.stations = data;
-    renderList();
-    renderLegend();
-    drawGauges();
-    redrawExploreOverlay();
+    renderGaugeViews();
   }, '#stations-status', 'Gauge refresh failed.');
   void update('/api/summary', renderKpis, '#summary-status', 'Summary refresh failed.');
 
@@ -702,7 +741,33 @@ const safeUrl = (u) => {
 const fmt = (v) => v == null ? '—' : Number(v).toFixed(2);
 const fmtDate = (s) => s ? new Date(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '—';
 
-$('#filter').addEventListener('input', (e) => { state.filter = e.target.value; renderList(); });
+function renderGaugeViews() {
+  renderList();
+  renderLegend();
+  drawGauges();
+  redrawExploreOverlay();
+}
+
+$('#filter').addEventListener('input', (e) => {
+  state.filter = e.target.value;
+  renderGaugeViews();
+});
+$('#freshness-filter').addEventListener('change', (e) => {
+  state.freshness = e.target.value;
+  renderGaugeViews();
+});
+$('#gauge-search').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const points = visibleStations().filter((s) => s.lat != null && s.lon != null)
+    .map((s) => [s.lat, s.lon]);
+  if (points.length) map.fitBounds(points, { padding: [32, 32], maxZoom: 10, animate: !reduceMotion });
+});
+$('#fit-nepal').addEventListener('click', () => {
+  state.filter = $('#filter').value = '';
+  state.freshness = $('#freshness-filter').value = '';
+  renderGaugeViews();
+  map.fitBounds(NEPAL_BOUNDS, { padding: [16, 16], animate: !reduceMotion });
+});
 
 $('#theme').addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
 
@@ -768,18 +833,14 @@ function drawSatOverlay() {
   const zoom = satMap.getZoom();
   const labelled = zoom >= 9;
 
-  state.stations.forEach((st) => {
-    if (st.lat == null || !bounds.contains([st.lat, st.lon])) return;
+  visibleStations().forEach((st) => {
+    if (st.lat == null || st.lon == null || !bounds.contains([st.lat, st.lon])) return;
     const color = bandColor(st.band);
-    L.circleMarker([st.lat, st.lon], {
-      radius: labelled ? 7 : 5,
-      fillColor: color, fillOpacity: 0.9,
-      color: '#fff', weight: st.fsi >= 75 ? 2 : 1,
-    }).bindTooltip(
-      esc(`${st.name} — FSI ${st.fsi} ${st.band}`), { direction: 'top' }
+    L.circleMarker([st.lat, st.lon], gaugeStyle(st, labelled ? 7 : 5)).bindTooltip(
+      esc(gaugeLabel(st)), { direction: 'top' }
     ).on('click', () => exploreAt(st)).addTo(satOverlay);
 
-    if (labelled) {
+    if (labelled && gaugeFreshness(st) === 'current') {
       L.marker([st.lat, st.lon], {
         icon: L.divIcon({
           className: 'sat-label',
