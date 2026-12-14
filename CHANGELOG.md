@@ -8,6 +8,27 @@ this project that has turned out to be the more useful half of the record.
 
 ---
 
+## [v1.7.2] — 2026-12-14
+
+### Fixed
+
+- The Model tab labels the model used for forecasts and the model with the
+  lowest error in the displayed evaluation. Damped Holt still generates
+  forecasts, and Persistence remains the baseline.
+- The evaluation explains that it scores one held-out reading per eligible
+  gauge, with no fixed elapsed-time horizon. Each model's scored gauge count
+  appears separately from the available supervised training examples.
+- The verdict explains that the comparison does not change the active
+  forecast model. The forecast algorithm and scoring are unchanged.
+
+### Verification
+
+- 137 backend pytest tests passed, including the model-verdict regression.
+- A focused Chromium check verified the model labels, scored gauge counts,
+  and separate training-example count. Ruff and JavaScript syntax passed.
+
+---
+
 ## [v1.7.1] — 2026-12-14
 
 ### Documentation
@@ -408,6 +429,7 @@ no build step.
 
 ---
 
+[v1.7.2]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.7.2
 [v1.7.1]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.7.1
 [v1.7.0]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.7.0
 [v1.6.1]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.6.1

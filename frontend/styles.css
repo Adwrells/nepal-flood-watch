@@ -860,6 +860,13 @@ ol.actions li span { display: block; text-decoration: none; }
 .stack-key span { display: inline-flex; align-items: center; gap: 4px; }
 .stack-key i { width: 8px; height: 8px; border-radius: 2px; }
 
+.model-summary {
+  display: grid; gap: var(--s2); margin: 0 var(--s3) var(--s2);
+  padding: var(--s2); border-radius: var(--radius); background: var(--surface-2);
+  font-size: 12px;
+}
+.model-summary dt { color: var(--muted); }
+.model-summary dd { margin: 0; font-weight: 700; }
 table.bake { width: calc(100% - 16px); margin: 0 var(--s2); border-collapse: collapse; font-size: 11px; }
 table.bake th {
   text-align: left; font-size: 9px; text-transform: uppercase; letter-spacing: .05em;

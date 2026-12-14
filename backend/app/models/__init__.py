@@ -110,8 +110,8 @@ def evaluate_all(series_by_station, rain=None, danger=None) -> dict:
         "active": DEFAULT,
         "best_by_mae": best,
         "recommendation": _recommend(results, best),
-        "gate": ("A model is only worth enabling if skill > 0, i.e. it beats "
-                 "assuming no change. The shipped model once measured -72%."),
+        "gate": ("Positive skill means the model beats persistence on error. "
+                 "Negative skill means higher error."),
     }
 
 
@@ -120,11 +120,10 @@ def _recommend(results, best) -> str:
         return "No model produced a usable forecast on this data."
     r = results[best]
     if best == BASELINE:
-        return ("Persistence is currently the most accurate. That is a normal "
-                "result in quiet weather and not a failure -- there is no trend "
-                "to find. Keep the current model and re-run when rivers are moving.")
+        return (f"Persistence ranked first on {r['n']} gauges. "
+                "This comparison does not change the active forecast model.")
     if r.get("beats_persistence"):
         return (f"{best} beats persistence by {r['skill']:.1%} over {r['n']} gauges. "
-                f"Worth switching: set forecast_model in config.")
+                "This comparison does not change the active forecast model.")
     return (f"{best} is the most accurate model tried but does not beat "
             f"persistence (skill {r['skill']:+.1%}). Do not switch on this evidence.")

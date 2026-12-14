@@ -70,6 +70,14 @@ class TestGate:
             if row.get("usable") and row.get("skill") is not None and row["skill"] < 0:
                 assert not row["beats_persistence"], f"{name} claims to beat persistence while losing"
 
+    def test_persistence_verdict_distinguishes_evaluation_from_model_selection(self):
+        from app.models import _recommend
+
+        verdict = _recommend({"persistence": {"n": 4}}, "persistence")
+
+        assert "4 gauges" in verdict
+        assert "does not change the active forecast model" in verdict
+
 
 class TestFeatures:
     def test_row_width_matches_the_declared_names(self):

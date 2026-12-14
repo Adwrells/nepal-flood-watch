@@ -1731,16 +1731,17 @@ async function renderModel() {
 
     const rows = Object.entries(bake.models).map(([name, r]) => {
       if (!r.available) {
-        return `<tr class="off"><td>${esc(name)}</td><td colspan="3" class="muted small">${esc(r.reason)}</td></tr>`;
+        return `<tr class="off"><td>${esc(name)}</td><td colspan="4" class="muted small">${esc(r.reason)}</td></tr>`;
       }
       if (!r.usable) {
-        return `<tr class="off"><td>${esc(name)}</td><td colspan="3" class="muted small">${esc(r.status || 'insufficient data')}</td></tr>`;
+        return `<tr class="off"><td>${esc(name)}</td><td colspan="4" class="muted small">${esc(r.status || 'insufficient data')}</td></tr>`;
       }
       const active = name === bake.active;
       return `<tr class="${active ? 'active' : ''}">
-        <td>${esc(name)}${active ? ' <span class="tag" style="background:var(--accent)">active</span>' : ''}</td>
+        <td>${esc(name)}</td>
         <td class="num">${r.mae_m}</td>
         <td>${VIZ.skill(r.skill)}</td>
+        <td class="num">${r.n.toLocaleString()}</td>
         <td class="muted small">${r.trained_on ? r.trained_on.toLocaleString() + ' ex.' : '—'}</td>
       </tr>`;
     }).join('');
@@ -1784,15 +1785,21 @@ async function renderModel() {
         ${VIZ.stat(Math.round((pipe.predictive.highest_p6h || 0) * 100) + '%', 'peak P(6h)', 'danger breach')}
       </div>
 
-      <h4>Model bake-off <span class="muted">vs ${esc(bake.baseline)}</span></h4>
+      <h4>Model evaluation <span class="muted">vs ${esc(bake.baseline)}</span></h4>
+      <dl class="model-summary">
+        <div><dt>Used for forecasts</dt><dd>${esc(bake.active)}</dd></div>
+        <div><dt>Lowest error in this evaluation</dt><dd>${esc(bake.best_by_mae ?? 'No result')}</dd></div>
+      </dl>
+      <p class="muted small src-note">One forecast of the latest held-out reading per eligible gauge.
+        Reading intervals can vary. Gauges is the number of predictions scored for each model.</p>
       <table class="bake">
-        <thead><tr><th>model</th><th class="num">MAE m</th><th>skill</th><th>trained</th></tr></thead>
+        <thead><tr><th>model</th><th class="num">MAE m</th><th>skill</th><th class="num">gauges</th><th>trained</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
       <p class="gate">${esc(bake.gate)}</p>
       <p class="muted small src-note"><b>Verdict.</b> ${esc(bake.recommendation)}</p>
       <p class="muted small src-note">
-        ${bake.training_examples.toLocaleString()} supervised examples available.
+        ${bake.training_examples.toLocaleString()} supervised training examples available.
         ${bake.sklearn_available ? '' : 'scikit-learn is not installed, so the learned models are inactive — see backend/requirements-ml.txt.'}
       </p>
 
