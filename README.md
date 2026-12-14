@@ -527,20 +527,21 @@ fires, health facilities, glacial lake watch), a severity-ranked gauge rail,
 and a detail drawer showing the score breakdown, a forecast sparkline with its
 prediction band, and the recommended actions.
 
+Search by station, district, or basin and filter by reading freshness. The
+gauge list, map markers, and legend update together. Use **Zoom to results**
+to fit the matching gauges or **Fit Nepal** to clear the filters and restore
+the national view. Filled markers show gauges with current readings.
+Hollow markers indicate delayed readings, and dashed rings indicate that
+no usable reading is available. Only gauges with current readings contribute
+to the severity counts in the map legend.
+
 Event pins are teardrops rather than discs so an event never reads as a gauge,
 and headline pins placed at a district centroid are drawn hollow because their
 location is inferred rather than surveyed.
 
-<table>
-<tr>
-<td width="50%"><img alt="Dark theme" src="docs/images/overview-dark.png"></td>
-<td width="50%"><img alt="Light theme" src="docs/images/overview-light.png"></td>
-</tr>
-<tr>
-<td align="center"><sub><b>Dark</b> — the default; ops rooms are dark</sub></td>
-<td align="center"><sub><b>Light</b> — same tokens, swapped</sub></td>
-</tr>
-</table>
+| National view with the reading freshness legend | Kathmandu search results with glacial lake watch open |
+| --- | --- |
+| ![Dark national map with gauge search and a reading freshness legend](docs/images/overview-dark.png) | ![Light map zoomed to Kathmandu search results with the glacial lake watch panel open](docs/images/overview-light.png) |
 
 **Explore tab** — click any gauge or event to inspect it from orbit, with the
 model's own severity tags drawn over the imagery. Two kinds of imagery are
