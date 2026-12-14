@@ -8,6 +8,43 @@ this project that has turned out to be the more useful half of the record.
 
 ---
 
+## [v1.7.1] — 2026-12-14
+
+### Documentation
+
+- Updated the README with live dashboard captures. The dark overview shows
+  the national gauge map and freshness legend. The light overview shows
+  Kathmandu search results with the glacial lake watch panel open.
+- Documented how station, district, basin, and freshness filters affect the
+  list and map, how to zoom to matching gauges, and what each marker means.
+
+### Development workflow
+
+- Added repository-wide test-first rules. Behavior changes require a focused
+  failing test before implementation. Backend tests use pytest, and browser
+  behavior changes require a focused Chromium check.
+- Added a pre-push security review that covers Python source, dependency
+  advisories, leaked secrets, and frontend and backend code patterns.
+
+### Verification
+
+- pytest passed all 136 backend tests. JavaScript syntax and Git whitespace
+  checks passed.
+- [Bandit](https://github.com/PyCQA/bandit) reported no high-severity findings.
+  The five medium flags came from launcher address comparisons and SQL
+  built with fixed identifiers or bound parameters.
+- [pip-audit](https://github.com/pypa/pip-audit) found no known vulnerabilities
+  in the installed Python environment.
+- [Gitleaks](https://github.com/gitleaks/gitleaks) found no leaks in the
+  project's Git history. Working-directory matches came from installed
+  NumPy and Playwright files.
+- [Semgrep](https://github.com/semgrep/semgrep) found no issues across 40
+  Git-tracked source files using 226 rules.
+
+This documentation release requires no runtime upgrade or data migration.
+
+---
+
 ## [v1.7.0] — 2026-12-14
 
 ### Added
@@ -371,6 +408,7 @@ no build step.
 
 ---
 
+[v1.7.1]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.7.1
 [v1.7.0]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.7.0
 [v1.6.1]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.6.1
 [v1.6.0]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.6.0
