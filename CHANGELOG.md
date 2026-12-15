@@ -8,7 +8,7 @@ this project that has turned out to be the more useful half of the record.
 
 ---
 
-## [v1.7.3] — 2026-12-14
+## [v1.7.3] — 2026-12-15
 
 ### Added
 
