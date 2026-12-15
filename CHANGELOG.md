@@ -8,6 +8,23 @@ this project that has turned out to be the more useful half of the record.
 
 ---
 
+## [v1.7.3] — 2026-12-14
+
+### Added
+
+- The model evaluation API reports six-hour data readiness, including the
+  number of matched observation pairs, pairs with a rise, and gauges with
+  at least one pair. Each target is the nearest reading at the same gauge
+  within 15 minutes of the six-hour mark.
+- A [standalone code walkthrough](docs/six-hour-readiness-code.md) explains
+  the pairing logic and API integration. Counts describe the available
+  observations and can include overlapping pairs.
+
+Damped Holt continues to generate live forecasts and Persistence remains the
+comparison baseline. This release adds a data check for future training.
+
+---
+
 ## [v1.7.2] — 2026-12-14
 
 ### Fixed
@@ -429,6 +446,7 @@ no build step.
 
 ---
 
+[v1.7.3]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.7.3
 [v1.7.2]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.7.2
 [v1.7.1]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.7.1
 [v1.7.0]: https://github.com/Adwrells/nepal-flood-watch/releases/tag/v1.7.0

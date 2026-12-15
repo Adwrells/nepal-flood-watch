@@ -33,6 +33,7 @@ from . import (
 )
 from .config import NEPAL_BBOX, ROOT, settings
 from .hazards import earth_rotation, glof_watch, outburst
+from .models.readiness import six_hour_readiness
 from .scoring import BANDS, haversine_km
 
 logs.setup()
@@ -346,18 +347,17 @@ def forecast_skill():
 
 
 def _training_data():
-    """Level series, rainfall context and danger marks, keyed by station."""
-    series, rain, danger = {}, {}, {}
+    """Timestamped readings, rainfall context and danger marks, keyed by station."""
+    readings, rain, danger = {}, {}, {}
     with db.conn() as c:
-        for (sid,) in c.execute("SELECT DISTINCT station_id FROM readings"):
-            series[sid] = [r["level"] for r in c.execute(
-                "SELECT level FROM readings WHERE station_id=? ORDER BY ts", (sid,))]
+        for row in c.execute("SELECT station_id, ts, level FROM readings ORDER BY station_id, ts"):
+            readings.setdefault(row["station_id"], []).append((row["ts"], row["level"]))
         for r in c.execute("SELECT station_id, past_24h, next_12h FROM rainfall"):
             rain[r["station_id"]] = {"rain_past_24h": r["past_24h"],
                                      "rain_next_12h": r["next_12h"]}
         for r in c.execute("SELECT id, danger_level FROM stations WHERE danger_level IS NOT NULL"):
             danger[r["id"]] = r["danger_level"]
-    return series, rain, danger
+    return readings, rain, danger
 
 
 @app.get("/api/models/bakeoff")
@@ -368,8 +368,10 @@ def models_bakeoff():
     persistence, and whoever relies on this console is entitled to see whether
     the one that is running does.
     """
-    series, rain, danger = _training_data()
+    readings, rain, danger = _training_data()
+    series = {sid: [level for _, level in rows] for sid, rows in readings.items()}
     result = models.evaluate_all(series, rain, danger)
+    result["six_hour_readiness"] = six_hour_readiness(readings)
     result["training_examples"] = sum(
         max(0, len([v for v in s if v is not None]) - models.MIN_HISTORY)
         for s in series.values())

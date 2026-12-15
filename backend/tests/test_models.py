@@ -30,6 +30,32 @@ class TestRegistry:
         assert isinstance(ok, bool) and isinstance(why, str) and why
 
 
+def test_bakeoff_reports_six_hour_reading_pairs(monkeypatch):
+    from app import main
+
+    monkeypatch.setattr(main, "_training_data", lambda: ({
+        1: [("2026-12-14T06:10:00+05:45", 0.9),
+            ("2026-12-14T00:00:00+05:45", 1.0),
+            ("2026-12-14T05:55:00+05:45", 1.2)],
+        2: [("2026-12-14T00:00:00", 2.0), ("2026-12-14T06:00:00", 1.9)],
+        3: [("2026-12-14T00:00:00+05:45", 3.0),
+            ("2026-12-14T06:20:00+05:45", 4.0)],
+        4: [("invalid", 1.0), ("2026-12-14T06:00:00+05:45", None)],
+    }, {}, {}))
+
+    monkeypatch.setattr(models, "evaluate_all", lambda *_: {"active": models.DEFAULT})
+    report = main.models_bakeoff()
+
+    assert report["active"] == "damped-holt"
+    assert report["six_hour_readiness"] == {
+        "horizon_hours": 6,
+        "tolerance_minutes": 15,
+        "pairs": 2,
+        "rising_pairs": 1,
+        "gauges": 2,
+    }
+
+
 class TestPersistence:
     def test_predicts_the_last_value(self):
         fc = models.REGISTRY["persistence"]().predict([1.0, 2.0, 3.0, 3.5], steps=3)
